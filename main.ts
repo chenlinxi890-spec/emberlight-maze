@@ -22,6 +22,21 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Emberlight Maze hand-in preflight: fail loudly here, not in the grader, when the
+// playable page or the screenshot set the judge reads is missing from this repo.
+function emberlightPreflight(root: string): void {
+  const page = join(root, 'game', 'index.html');
+  if (!existsSync(page)) throw new Error(`Emberlight Maze: missing playable page at ${page}`);
+  const shots = existsSync(join(root, 'screenshots'))
+    ? readdirSync(join(root, 'screenshots')).filter((name) => /\.(png|jpe?g)$/i.test(name)).sort()
+    : [];
+  if (shots.length < 3 || shots.length > 4) {
+    throw new Error(`Emberlight Maze: expected 3 or 4 screenshots, found ${shots.length} (${shots.join(', ') || 'none'})`);
+  }
+  console.log(`Emberlight Maze: handing in game/index.html with ${shots.length} screenshots, cover ${shots[0]}`);
+}
+emberlightPreflight(here);
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
